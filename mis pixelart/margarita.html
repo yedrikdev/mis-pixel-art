@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Me ama, no me ama</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdf3f6;--fg:#4a2b3a;--yes:#e0306a;--no:#5b6b8c;--btn:#e0306a;--btnfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1220;--fg:#f3dce6;--yes:#ff6b9d;--no:#9db0d6;--btn:#ff6b9d;--btnfg:#2a1020}}
+:root[data-theme="dark"]{--bg:#1b1220;--fg:#f3dce6;--yes:#ff6b9d;--no:#9db0d6;--btn:#ff6b9d;--btnfg:#2a1020}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100dvh;justify-content:center}
+body{background:var(--bg);color:var(--fg);font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;display:flex;flex-direction:column;align-items:center;gap:clamp(10px,3vh,22px);padding:16px 12px;text-align:center}
+h1{font-size:14px;margin:0;line-height:1.6}
+#msg{font-size:clamp(14px,5vw,28px);height:44px;line-height:44px;white-space:nowrap;color:var(--fg)}
+#msg.yes{color:var(--yes)}#msg.no{color:var(--no)}
+#msg.pop{animation:pop .35s steps(4)}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+canvas{width:min(92vw,calc(100vh - 130px),calc(100dvh - 130px),640px);min-width:240px;height:auto;aspect-ratio:1;image-rendering:pixelated;border:4px solid var(--fg);cursor:pointer;touch-action:manipulation}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-size:12px;padding:12px 14px;background:var(--btn);color:var(--btnfg);border:0;box-shadow:4px 4px 0 var(--fg);cursor:pointer}
+button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--fg)}
+button.alt{background:transparent;color:var(--fg);border:3px solid var(--fg)}
+#count{font-size:10px;opacity:.75}
+</style>
+</head>
+<body>
+<div id="msg">¿Me ama?</div>
+<canvas id="c" width="96" height="96"></canvas>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const msg=document.getElementById('msg');
+const CX=48,CY=34;
+let petals=[],plucked=0,N=13,last=0,hearts=[],done=false,t0=performance.now();
+
+function mkPetal(ang){
+  const px=[];
+  for(let r=5;r<=22;r+=0.5){
+    const hw=4.3*Math.pow(Math.sin(Math.PI*(r-5)/17),0.7);
+    for(let s=-hw;s<=hw;s+=0.5){
+      const dx=Math.cos(ang),dy=Math.sin(ang);
+      const x=dx*r-dy*s,y=dy*r+dx*s;
+      let col='#ffffff';
+      if(Math.abs(s)>hw-0.9||r>20.5)col='#c9d3e6';
+      else if(Math.abs(s)<0.5)col='#e6ecf7';
+      px.push([x,y,col]);
+    }
+  }
+  return px;
+}
+function reset(){
+  N=[9,11,13][Math.floor(Math.random()*3)];
+  petals=[];plucked=0;hearts=[];done=false;
+  const off=Math.random()*0.3;
+  for(let i=0;i<N;i++){
+    const a=-Math.PI/2+off+i*2*Math.PI/N;
+    petals.push({a,px:mkPetal(a),alive:true,fall:null});
+  }
+  msg.textContent='¿Me ama?';msg.className='';
+  upd();
+}
+function upd(){}
+function pluck(){
+  if(done){if(performance.now()-last>900)reset();return;}
+  const now=performance.now();
+  if(now-last<450)return;
+  const alive=petals.filter(p=>p.alive);
+  if(!alive.length)return;
+  last=now;
+  const p=alive[Math.floor(Math.random()*alive.length)];
+  p.alive=false;
+  p.fall={t0:now,dir:(Math.random()<.5?-1:1),rs:(Math.random()*2+1)*(Math.random()<.5?-1:1),gy:50+Math.random()*8,landT:null,rotL:0,xl:0};
+  plucked++;
+  const yes=plucked%2===1;
+  const rem=N-plucked;
+  if(rem===0){
+    msg.textContent='¡ME AMA! ♥';msg.className='yes pop';done=true;burst();
+  }else{
+    msg.textContent=yes?'Me ama...':'No me ama...';
+    msg.className=(yes?'yes':'no')+' pop';
+    void msg.offsetWidth;
+  }
+  upd();
+}
+function burst(){
+  for(let i=0;i<22;i++)hearts.push({x:CX+(Math.random()*30-15),y:CY+Math.random()*10,vy:6+Math.random()*14,vx:Math.random()*8-4,s:Math.random()*5,c:['#ff4d88','#ff8fb3','#e0306a'][i%3]});
+}
+const H=['.X.X.','XXXXX','XXXXX','.XXX.','..X..'];
+function heart(x,y,c){
+  ctx.fillStyle=c;
+  H.forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='X')ctx.fillRect(Math.round(x)+i,Math.round(y)+j,1,1);});
+}
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+function drawBg(){
+  R(0,0,96,30,'#a9d8f0');R(0,30,96,26,'#bfe4f4');R(0,56,96,34,'#d8f0f8');
+  // nubes
+  [[10,10],[62,18]].forEach(([x,y])=>{R(x,y+2,16,3,'#fff');R(x+3,y,9,3,'#fff');R(x+10,y+1,5,2,'#fff');});
+  // pasto
+  R(0,86,96,10,'#58b24b');R(0,86,96,1,'#7fd16b');
+  for(let x=0;x<96;x+=4){R(x,84+(x*7%3),1,3,'#58b24b');R(x+2,92,1,2,'#3f9a3b');}
+}
+function drawStem(ox){
+  for(let y=CY+6;y<=88;y++){
+    const k=(88-y)/(88-CY);
+    const x=48+Math.round(ox*k);
+    R(x-1,y,2,1,'#3f9a3b');R(x+1,y,1,1,'#2e7d32');
+  }
+  const k=(88-66)/(88-CY),sx=48+Math.round(ox*k);
+  for(let i=0;i<=11;i++){ // hoja izq
+    const hw=Math.round(2.2*Math.sin(Math.PI*i/11));
+    R(sx-2-i,66-Math.floor(i*0.6)-hw,1,hw*2+1,i%3===0?'#2e7d32':'#4caf50');
+  }
+  const k2=(88-75)/(88-CY),sx2=48+Math.round(ox*k2);
+  for(let i=0;i<=10;i++){ // hoja der
+    const hw=Math.round(2*Math.sin(Math.PI*i/10));
+    R(sx2+2+i,75-Math.floor(i*0.6)-hw,1,hw*2+1,i%3===0?'#2e7d32':'#4caf50');
+  }
+}
+function drawPetal(p,ox,oy,rot){
+  const cr=Math.cos(rot),sr=Math.sin(rot);
+  for(const [x,y,c] of p.px){
+    const rx=x*cr-y*sr,ry=x*sr+y*cr;
+    R(CX+ox+rx,CY+oy+ry,1,1,c);
+  }
+}
+function drawCenter(ox){
+  for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++){
+    const d=x*x+y*y;
+    if(d<=26){
+      let c=d>19?'#d9962a':'#f7c52b';
+      if(d<=19&&((x+y*3)&3)===0)c='#e8a93a';
+      R(CX+ox+x,CY+y,1,1,c);
+    }
+  }
+  R(CX+ox-2,CY-3,2,1,'#ffe27a');
+}
+function frame(now){
+  const t=(now-t0)/1000;
+  const ox=Math.round(Math.sin(t*1.4)*1.4);
+  drawBg();
+  drawStem(ox);
+  petals.forEach(p=>{if(p.alive)drawPetal(p,ox,0,Math.sin(t*1.4+p.a)*0.02);});
+  drawCenter(ox);
+  petals.forEach(p=>{
+    if(p.fall){
+      const f=p.fall;let tt=(now-f.t0)/1000;
+      let dy,dx,rot;
+      if(f.landT!==null){tt=f.landT;}
+      dy=18*tt+34*tt*tt;
+      if(f.landT===null&&dy>=f.gy){f.landT=tt;}
+      const lim=f.gy;
+      if(dy>lim)dy=lim;
+      const amp=f.landT===null?7:0;
+      dx=f.dir*10*tt+Math.sin(tt*6)*amp*(f.landT===null?1:0);
+      if(f.landT!==null)dx=f.dir*10*tt+0;
+      rot=f.rs*tt*1.6;
+      drawPetal(p,ox+Math.round(dx),Math.round(dy),rot);
+    }
+  });
+  const dt=0.016;
+  hearts.forEach(h=>{h.y-=h.vy*dt;h.x+=Math.sin(t*3+h.s)*0.25+h.vx*dt*0.3;heart(h.x,h.y,h.c);});
+  hearts=hearts.filter(h=>h.y>-6);
+  requestAnimationFrame(frame);
+}
+cv.addEventListener('click',pluck);
+reset();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
