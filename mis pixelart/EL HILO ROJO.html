@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>El hilo rojo</title>
+<meta name="claude:search" content="Una dedicatoria interactiva sobre la leyenda del hilo rojo. Se juega con un hilo que se enreda, se estira y tiene nudos, forma las palabras Mi amor y un corazón, y abre una carta. Fondo vino oscuro y letra cursiva.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--grano:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .1 0 0 0 .3 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");color-scheme:dark;--bg:#16030a;--glow:#4a0a1e;--hilo:#ff2e55;--tinta:#ffe9ec;--papel:#f6ead6;--letra:#4a2326}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;color:var(--tinta);background:radial-gradient(circle at 50% 50%,var(--glow),var(--bg) 70%)}
+canvas{position:fixed;inset:0;touch-action:none;transition:opacity 1s}
+#t,#a{position:fixed;left:0;right:0;text-align:center;padding:0 24px;pointer-events:none}
+#t{top:calc(12% + env(safe-area-inset-top,0px));font-size:clamp(26px,6vw,40px)}
+#a{bottom:calc(9% + env(safe-area-inset-bottom,0px));font-size:19px;opacity:.75}
+.hoja{position:fixed;left:50%;transform:translate(-50%,-50%);background:var(--papel);color:var(--letra);box-shadow:0 12px 40px #0009;box-sizing:border-box}
+#nota{top:30%;width:min(270px,80vw);padding:16px;text-align:center;font-size:22px;opacity:0;transition:opacity .4s;pointer-events:none}
+#rollo{top:50%;width:min(300px,80vw);height:66px;border-radius:9px/33px;display:none;background:var(--grano),linear-gradient(#a8895c,#ecd9b4 18%,#fff8e8 34%,#ead6b0 62%,#b8986a 88%,#8d6f46)}
+#rollo::before,#rollo::after{content:"";position:absolute;top:0;width:22px;height:66px;border-radius:50%;background:repeating-radial-gradient(ellipse,#e9d5ae 0 2px,#9c7c50 3px 4px)}
+#rollo::before{left:-9px}#rollo::after{right:-9px}
+#carta{top:50%;width:min(360px,90vw);max-height:0;overflow:auto;padding:0 26px;font-size:21px;line-height:1.4;transition:max-height 2.2s,padding 1s;visibility:hidden;border-radius:3px;background:var(--grano),linear-gradient(transparent 33%,#7a52201f 33.4%,#fff7 34%,transparent 35%,transparent 66%,#7a52201f 66.4%,#fff7 67%,transparent 68%),radial-gradient(ellipse at center,#fbf1dc 55%,#e3caa0);box-shadow:0 18px 45px #000a,inset 0 0 35px #8a5a2455,inset 0 10px 10px -6px #7a522088,inset 0 -10px 10px -6px #7a522088}
+#carta.ver{visibility:visible;max-height:78%;padding:24px 26px}
+h2{font:600 34px "Dancing Script",cursive;margin:0 0 8px;color:#a3112f}
+</style></head><body>
+<div id="rollo" class="hoja"></div>
+<canvas></canvas>
+<div id="t" aria-live="polite"></div><div id="nota" class="hoja"></div><div id="a"></div>
+<article id="carta" class="hoja">
+<h2>Para: Mi amor</h2>
+<p>Dicen que hay un hilo rojo que une a las personas destinadas a encontrarse. Yo no sé cuándo se ató el nuestro, pero me alegra que me trajera hasta ti.</p>
+<p>Se ha estirado, se ha enredado y le han salido nudos. Y aquí seguimos.</p>
+<h2 style="text-align:right">Tu persona favorita</h2>
+</article>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),N=900,$=id=>document.getElementById(id);
+let W,H,paso=0,cur=[],meta=[],dedo=null,ini=null,avance=0,nudos=[],listo=0;
+const PASOS=[
+['Dicen que un hilo rojo une a dos personas.','Toca para seguir'],
+['Puede enredarse…','Desliza el dedo para desenredarlo'],
+['Se puede estirar…','Jálalo lejos y suéltalo'],
+['Pero nunca se rompe.','Intenta cortarlo'],
+['A veces se hacen nudos.','Toca cada nudo para desatarlo'],
+['El mío está unido a ti.','Toca para seguir'],
+['Y late por ti.','Toca el corazón'],
+['Mi hilo siempre llega hasta ti.','Toca para seguir'],
+['Tengo algo para ti.','Jala el hilo hacia abajo para abrir la carta']];
+const NOTAS=['El día que te conocí no sabía que este hilo ya estaba atado a ti.','La primera que te vi me enamoré.','Y aquí seguimos: enredados, pero juntos.'];
+const palabra=document.createElementNS('http://www.w3.org/2000/svg','path');
+palabra.setAttribute('d','M0 112C20 115 30 70 42 40C50 22 52 45 50 110C58 75 72 38 80 36C90 36 80 80 82 110C90 75 104 38 112 38C124 40 100 112 124 110C134 108 142 88 148 74C146 90 138 110 150 110C165 110 180 105 190 96C200 70 232 70 224 84C214 68 188 88 190 102C192 118 214 108 224 80C218 100 216 112 228 110C236 106 242 80 250 76C258 74 250 100 248 110C254 90 266 74 272 77C280 82 270 104 270 110C276 90 290 74 296 78C304 84 288 112 306 108C316 104 320 76 336 74C352 76 342 110 326 110C310 108 318 76 336 74C340 86 350 86 358 80C362 70 364 68 364 76C370 80 378 76 380 80C378 92 368 112 384 110C394 108 398 104 405 100');
+const L=palabra.getTotalLength(),mix=(a,b,u)=>a+(b-a)*u;
+const LETRAS=Array.from({length:801},(_,i)=>{const p=palabra.getPointAtLength(i/800*L);return[p.x,p.y]});
+function forma(u){
+  const x=mix(-20,W+20,u),y=H/2,s=Math.min(W,600),P=Math.PI;
+  if(paso==1){const k=Math.sin(u*P)*(1-avance);return[x+k*s*.3*Math.sin(u*43),y+k*s*.3*Math.cos(u*31)+Math.sin(u*9)*20]}
+  if(paso==5||paso==7){
+    const e=Math.min(W*.92,640)/405,x0=W/2-202*e,y0=y-80*e;
+    if(u<.1)return[mix(-20,x0,u*10),mix(y+90,y0+112*e,u*10)];
+    if(u>.9)return[mix(x0+405*e,W+20,(u-.9)*10),mix(y0+100*e,y+60,(u-.9)*10)];
+    const p=LETRAS[Math.round((u-.1)/.8*800)];return[x0+p[0]*e,y0+p[1]*e]}
+  if(paso==6){
+    const e=s/48,by=y+17*e;
+    if(u<.2)return[mix(-20,W/2,u*5),mix(by+H*.2,by,u*5)];
+    if(u>.8)return[mix(W/2,W+20,(u-.8)*5),mix(by,by+H*.2,(u-.8)*5)];
+    const t=P+(u-.2)/.6*2*P;
+    return[W/2+16*Math.sin(t)**3*e,y-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*e]}
+  if(paso==8){
+    const r=Math.min(75,W*.19),tira=dedo&&ini?Math.max(0,dedo[1]-ini[1]):0;
+    if(u<.15){const v=u/.15;return[W/2+(v<.5?-3:3),y+(v<.5?-33+v*132:33-(v-.5)*66)]}
+    if(u<.6){const t=(u-.15)/.45*2*P;return[W/2+r*Math.sin(t),y+r*.45*Math.sin(2*t)-Math.abs(Math.sin(t))*12]}
+    if(u<.75){const v=Math.sin((u-.6)/.15*P);return[W/2-v*r*.6,y+v*68]}
+    const v=(u-.75)/.25;return[W/2+v*r+Math.sin(v*6)*10,y+v*(110+tira)]}
+  return[x,y+Math.sin(u*7)*40+Math.sin(u*17)*12]}
+let abierta=0;
+addEventListener('click',()=>{
+  if(!abierta||Date.now()-abierta<2500)return;
+  abierta=0;$('carta').classList.remove('ver');$('carta').scrollTop=0;c.style.opacity=1;c.style.pointerEvents='auto';$('rollo').style.display='none';ir(0)});
+function ir(n){
+  paso=n;avance=0;listo=performance.now()+900;
+  $('t').textContent=PASOS[n][0];$('a').textContent=PASOS[n][1];$('nota').style.opacity=0;
+  if(n==4)nudos=[.22,.5,.78].map((u,i)=>({u,i,ok:false}));
+  if(n==8)$('rollo').style.display='block';
+}
+function tam(){W=innerWidth;H=innerHeight;const d=Math.min(devicePixelRatio||1,1.5);c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',tam);tam();
+for(let i=0;i<N;i++)cur.push(forma(i/(N-1)));
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);ini=dedo=[e.clientX,e.clientY]};
+c.onpointermove=e=>{
+  if(!dedo)return;
+  if(paso==1){avance=Math.min(1,avance+Math.hypot(e.clientX-dedo[0],e.clientY-dedo[1])/900);if(avance==1){paso=0;ir(2)}}
+  dedo=[e.clientX,e.clientY]};
+c.onpointercancel=()=>ini=dedo=null;
+c.onpointerup=e=>{
+  if(!ini)return;
+  const dx=e.clientX-ini[0],dy=e.clientY-ini[1],d=Math.hypot(dx,dy);
+  ini=dedo=null;
+  if(performance.now()<listo)return;
+  if(paso==0||paso==5||paso==6||paso==7)ir(paso+1);
+  else if(paso==2&&d>80)ir(3);
+  else if(paso==3&&d>40){$('t').textContent='¿Ves? No se rompe.';listo=Infinity;setTimeout(()=>ir(4),1600)}
+  else if(paso==4){
+    const n=nudos.find(n=>{const p=cur[Math.round(n.u*(N-1))];return!n.ok&&Math.hypot(p[0]-e.clientX,p[1]-e.clientY)<45});
+    if(n){n.ok=true;$('nota').textContent=NOTAS[n.i];$('nota').style.opacity=1;
+      if(nudos.every(n=>n.ok)){listo=Infinity;setTimeout(()=>ir(6),2600)}}}
+  else if(paso==8&&dy>60){listo=Infinity;c.style.opacity=0;c.style.pointerEvents='none';$('rollo').style.display='none';$('t').textContent='';$('a').textContent='Toca otra vez para empezar de nuevo';abierta=Date.now();$('carta').classList.add('ver')}
+};
+const NUDO=['M-26 0C-10 1 3 16 11 9','M11 9C22-3 6-21-6-12','M-6-12C-19 0-2 18 7 5','M7 5C12-3 17 0 26 0'].map(d=>new Path2D(d));
+function hebra(h){
+  const capa=(color,ancho,dy=0)=>{g.strokeStyle=color;g.lineWidth=ancho;g.translate(0,dy);g.stroke(h);g.translate(0,-dy)};
+  capa('#ff1f4b30',11);capa('#5c0012',5.4,.8);capa('#d9143a',4);
+  g.setLineDash([2.5,4]);capa('#ff6f86',2.2,-.4);g.setLineDash([]);capa('#ffc2cc99',.7,-1.1)}
+function dibuja(t){
+  g.clearRect(0,0,W,H);
+  g.strokeStyle=g.fillStyle='#ff2e55';g.lineWidth=2.6;g.lineCap=g.lineJoin='round';
+  const latido=paso==6?1+.05*Math.max(0,Math.sin(t/170))**4:1;
+  g.save();g.translate(W/2,H/2);g.scale(latido,latido);g.translate(-W/2,-H/2);
+  const h=new Path2D;
+  cur.forEach((p,i)=>{
+    let[x,y]=forma(i/(N-1));
+    if(dedo&&(paso==2||paso==3)){const k=Math.exp(-(((x-dedo[0])/110)**2));x+=(dedo[0]-x)*k*.3;y+=(dedo[1]-y)*k}
+    p[0]+=(x-p[0])*.09;p[1]+=(y-p[1])*.09;
+    i?h.lineTo(...p):h.moveTo(...p)});
+  hebra(h);
+  if(paso==4)for(const n of nudos)if(!n.ok){const i=Math.round(n.u*(N-1)),[x,y]=cur[i],a=cur[i-8],b=cur[i+8];g.save();g.translate(x,y);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));g.scale(1.25,1.25);NUDO.forEach(hebra);g.restore()}
+  g.restore();requestAnimationFrame(dibuja)}
+ir(0);requestAnimationFrame(dibuja);
+</script></body></html>
